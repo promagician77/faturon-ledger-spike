@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Accounting on Faturon: technical proposal and working ledger core</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="doc.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#13221B"/></marker>
+  <marker id="arr-o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8A5A00"/></marker>
+  <marker id="arr-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1D4F91"/></marker>
+</defs></svg>
+
+<header class="masthead">
+  <div>
+    <div class="title">Accounting on Faturon: technical proposal</div>
+    <div class="sub">Prepared by James for Daisy&amp;ETM, October 2026</div>
+  </div>
+  <div class="downloads">
+    <a class="btn quiet" href="files/faturon_accounting_estimate.xlsx" download>Estimate (.xlsx)</a>
+  </div>
+</header>
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button role="tab" aria-controls="p-overview" aria-selected="true">Overview</button>
+  <button role="tab" aria-controls="p-ledger" aria-selected="false" tabindex="-1">Live ledger</button>
+  <button role="tab" aria-controls="p-rules" aria-selected="false" tabindex="-1">Accounting rules</button>
+  <button role="tab" aria-controls="p-sync" aria-selected="false" tabindex="-1">Faturon sync</button>
+  <button role="tab" aria-controls="p-tenancy" aria-selected="false" tabindex="-1">Data separation</button>
+  <button role="tab" aria-controls="p-build" aria-selected="false" tabindex="-1">Build or adapt</button>
+  <button role="tab" aria-controls="p-stack" aria-selected="false" tabindex="-1">Stack and team</button>
+  <button role="tab" aria-controls="p-estimate" aria-selected="false" tabindex="-1">Estimate</button>
+  <button role="tab" aria-controls="p-costs" aria-selected="false" tabindex="-1">Warranty and costs</button>
+</nav>
+
+<main>
+<!-- =============================================================== OVERVIEW -->
+<section class="panel" id="p-overview" role="tabpanel">
+  <h1>Every entry balanced. Every Faturon document posted once.</h1>
+  <p class="lead">Before discovery, I built the part of your application that is hardest to get right: a ledger core where PostgreSQL itself refuses an unbalanced or edited entry, separate books for each client business, and a Faturon sync that survives retries, duplicates, corrections and closed months. You can run it in this page.</p>
+
+  <div class="block">
+    <h2>Your seven questions, answered in order</h2>
+    <div class="tablewrap"><table class="answers">
+      <thead><tr><th>#</th><th>Your question</th><th>Short answer</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Relevant projects and exact role</td><td>Listed in the proposal, with my role on each. This page is the part you can check yourself today.</td><td><a href="#ledger">Live ledger</a></td></tr>
+        <tr><td>2</td><td>Custom development or an existing engine</td><td>A custom application with a small, strict ledger core on PostgreSQL. ERPs are strongest exactly where you need least (single-company back office) and weakest where your product lives (a firm workspace fed by Faturon).</td><td><a href="#build">Build or adapt</a></td></tr>
+        <tr><td>3</td><td>Technology stack and team</td><td>TypeScript, PostgreSQL and React, all open source. A lead engineer and a full-stack engineer, part-time QA, and your accounting expert as the domain owner.</td><td><a href="#stack">Stack and team</a></td></tr>
+        <tr><td>4</td><td>Discovery price and timeline</td><td id="ans-discovery">2 weeks, fixed price.</td><td><a href="#estimate">Estimate</a></td></tr>
+        <tr><td>5</td><td>Preliminary cost and timeline for the core</td><td id="ans-core">A range, by module.</td><td><a href="#estimate">Estimate</a></td></tr>
+        <tr><td>6</td><td>Accuracy, data separation, reliable sync</td><td>Enforced by the database and proven by tests: balanced and immutable entries, locked periods, row-level security per business, idempotent sync with three-way reconciliation.</td><td><a href="#rules">Rules</a>, <a href="#tenancy">Separation</a>, <a href="#sync">Sync</a></td></tr>
+        <tr><td>7</td><td>Warranty, maintenance, recurring costs</td><td id="ans-costs">90-day warranty, optional monthly plans, no licence fees.</td><td><a href="#costs">Warranty and costs</a></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="block two">
+    <div>
+      <h2>What is real here</h2>
+      <p>The ledger core in this page is the same code as the repository: the PostgreSQL schema, the posting rules engine, the sync engine and the reports. In the browser it runs on real PostgreSQL 18, compiled to WebAssembly, against a stand-in Faturon API that fails the way real APIs do.</p>
+      <p>38 automated tests prove it: database-enforced rules, tenant isolation, synchronization cases, reports and the audit chain, plus a randomized test that pushes 20 random months of documents through random faults and checks that the books still balance.</p>
+    </div>
+    <div class="callout">
+      <h3>What is not real yet</h3>
+      <p>Faturon's API is not public, so the stand-in uses shapes I assumed around the Albanian fiscal identifiers (NSLF, NIVF, EIC, NUIS). The chart of accounts is an illustrative PCG-style template. Discovery replaces both with the real API and your accountants' template, and connects this core to your sandbox on day 8.</p>
+    </div>
+  </div>
+</section>
+
+<!-- =============================================================== LIVE LEDGER -->
+<section class="panel" id="p-ledger" role="tabpanel" hidden>
+  <h2>Run the ledger core in your browser</h2>
+  <p>An accounting firm with two client businesses. Follow the story on the left, then try to break the rules: every refusal you see is PostgreSQL's own message.</p>
+  <div id="demo-loading" class="loading">Starting PostgreSQL in your browser. This loads about 17 MB once.</div>
+  <div class="demo" id="demo" hidden>
+    <aside class="controls">
+      <label for="who">Working as</label>
+      <select id="who">
+        <option value="1">Elira, partner (both businesses)</option>
+        <option value="2">Dritan, accountant (Arbri Trade only)</option>
+        <option value="3">Besa, accountant (Kreativ Studio only)</option>
+      </select>
+      <label for="biz">Business</label>
+      <select id="biz">
+        <option value="1">Arbri Trade shpk (L91234567A)</option>
+        <option value="2">Kreativ Studio shpk (K81234567B)</option>
+      </select>
+      <h3>The story</h3>
+      <ol class="steps">
+        <li><button class="btn" data-act="sync1">Sync September from Faturon</button>
+          <div class="checks"><label><input type="checkbox" id="f503" checked>Faturon fails once with a 503</label><label><input type="checkbox" id="fdup" checked>Faturon re-sends page edges</label></div></li>
+        <li><button class="btn quiet" data-act="lock9">Lock September</button><small>Only a partner can.</small></li>
+        <li><button class="btn quiet" data-act="sync2">Sync October</button><small>A correction, partial payments, one in EUR, an invoice with no NIVF yet.</small></li>
+        <li><button class="btn quiet" data-act="sync3">Sync later events</button><small>A buyer rejects an invoice, the NIVF arrives, a September supplier invoice arrives late, an invoice uses a new category.</small></li>
+        <li><button class="btn quiet" data-act="rule2">Add a posting rule for rentals</button><small>Rule version 2, then the failed invoice posts.</small></li>
+      </ol>
+      <h3 style="margin-top:16px">Try to break it</h3>
+      <div class="breaks">
+        <button class="btn danger" data-act="unbalanced">Post an unbalanced entry</button>
+        <button class="btn danger" data-act="edit">Edit a posted entry as the database owner</button>
+        <button class="btn danger" data-act="lockedpost">Post into locked September</button>
+        <button class="btn danger" data-act="peek">Read Kreativ Studio's books as Dritan</button>
+        <button class="btn danger" data-act="selfapprove">Approve your own reopen request</button>
+        <button class="btn danger" data-act="tamper">Change the audit log directly</button>
+        <button class="btn quiet" data-act="resync">Run the sync again</button>
+        <button class="btn quiet" data-act="reset">Start over</button>
+      </div>
+    </aside>
+    <div>
+      <div class="console" id="console" aria-live="polite"><div class="what">Ready.</div><div class="pg">Opening balances are posted for both businesses. Start with step 1.</div></div>
+      <div class="views" role="tablist" aria-label="Views">
+        <button data-view="journal" aria-selected="true">Journal</button>
+        <button data-view="tb" aria-selected="false">Trial balance</button>
+        <button data-view="statements" aria-selected="false">Statements</button>
+        <button data-view="customers" aria-selected="false">Customers</button>
+        <button data-view="inbox" aria-selected="false">Faturon inbox</button>
+        <button data-view="recon" aria-selected="false">Reconciliation</button>
+        <button data-view="audit" aria-selected="false">Audit trail</button>
+      </div>
+      <div class="view" id="view"></div>
+    </div>
+  </div>
+</section>
+
+<!-- =============================================================== ACCOUNTING RULES -->
+<section class="panel" id="p-rules" role="tabpanel" hidden>
+  <h2>Accuracy that does not depend on the application being bug-free</h2>
+  <p>Application code has bugs. So every rule that protects the books is enforced by PostgreSQL itself, and each has a test that tries to break it.</p>
+  <div class="tablewrap" style="margin-top:14px"><table>
+    <thead><tr><th>Rule</th><th>How the database enforces it</th><th>Proven by</th></tr></thead>
+    <tbody>
+      <tr><td>Debits equal credits</td><td>Constraint trigger checked at commit, so an entry is judged as a whole</td><td>Unbalanced entry refused; nothing kept</td></tr>
+      <tr><td>At least two lines; each line is a debit or a credit, never both, never negative</td><td>Commit trigger and check constraints</td><td>One-line and negative entries refused</td></tr>
+      <tr><td>Posted entries are permanent</td><td>Update and delete triggers refuse, even for the database owner. Corrections are reversals</td><td>Owner's edit refused</td></tr>
+      <tr><td>No slipping lines into an old entry</td><td>Lines can only be added in the transaction that created their entry</td><td>Balanced pair added later refused</td></tr>
+      <tr><td>Nothing posts into a locked month</td><td>Period check on every entry; locks only through a function that checks the role</td><td>Post into locked September refused</td></tr>
+      <tr><td>Months lock in order; reopening needs a second person</td><td>Lock and reopen functions; the requester cannot approve</td><td>Self-approval refused</td></tr>
+      <tr><td>An entry uses only its own business's accounts and partners</td><td>Composite foreign keys (business, account)</td><td>Cross-business line refused</td></tr>
+      <tr><td>Exact money</td><td>NUMERIC(18,2) in the database, integer cents in code, no floating point; rates to 6 decimals</td><td>Conversion and rounding tests</td></tr>
+      <tr><td>Rounding is visible</td><td>Per-line FX conversion residue goes to an explicit rounding account; more than a cent per line is an error</td><td>Rounding test</td></tr>
+      <tr><td>Reports agree</td><td>Trial balance balances; assets = liabilities + equity + result; customer subledger = control account</td><td>Hand-checked figures; 20 random months</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="block">
+    <h2>A document dated in a locked month</h2>
+    <p>The most common real case: a supplier e-invoice dated 29 September reaches the books on 9 October, after September was closed. The locked month is never touched. The business policy decides what happens next, and the accountant has the last word.</p>
+    <figure class="figure">
+      <svg class="d" viewBox="0 0 1200 240" role="img" aria-label="Closed period decision flow">
+        <rect class="box" x="10" y="85" width="180" height="76" rx="8"/><text class="b" x="22" y="110">Document arrives</text><text class="m" x="22" y="130">supplier invoice dated</text><text class="m" x="22" y="148">29 Sep, received 9 Oct</text>
+        <rect class="box-note" x="230" y="90" width="180" height="66" rx="8"/><text class="b" x="242" y="118">Is September</text><text class="b" x="242" y="138">still open?</text>
+        <rect class="box-post" x="460" y="8" width="210" height="62" rx="8"/><text class="b" x="472" y="34">Post on 29 Sep</text><text class="m" x="472" y="54">the normal case</text>
+        <rect class="box-ink" x="460" y="112" width="210" height="62" rx="8"/><text class="b" x="472" y="138">September is locked</text><text class="m" x="472" y="158">business policy decides</text>
+        <rect class="box-review" x="715" y="66" width="230" height="76" rx="8"/><text class="o" x="727" y="90">Post on 1 Oct, flagged</text><text class="m" x="727" y="110">the memo names the locked</text><text class="m" x="727" y="128">month (default policy)</text>
+        <rect class="box-review" x="715" y="156" width="230" height="76" rx="8"/><text class="o" x="727" y="180">Hold for review</text><text class="m" x="727" y="200">nothing posts until an</text><text class="m" x="727" y="218">accountant decides</text>
+        <rect class="box" x="985" y="96" width="205" height="104" rx="8"/><text class="b" x="997" y="122">Accountant reviews</text><text class="m" x="997" y="142">accepts the entry, or</text><text class="m" x="997" y="160">requests a reopen, which</text><text class="m" x="997" y="178">needs a second person</text>
+        <path class="ln" d="M190 123H228" marker-end="url(#arr)"/>
+        <path class="ln" d="M410 112L458 42" marker-end="url(#arr)"/><text class="s" x="420" y="72">yes</text>
+        <path class="ln" d="M410 134L458 140" marker-end="url(#arr)"/><text class="s" x="424" y="152">no</text>
+        <path class="ln" d="M670 132L713 106" marker-end="url(#arr)"/><path class="ln" d="M670 150L713 192" marker-end="url(#arr)"/>
+        <path class="ln" d="M945 104L983 132" marker-end="url(#arr)"/><path class="ln" d="M945 194L983 168" marker-end="url(#arr)"/>
+      </svg>
+    </figure>
+  </div>
+
+  <div class="block two">
+    <div>
+      <h2>Posting rules are data</h2>
+      <p>Each business has versioned rules that map a Faturon document to accounts. Accountants change a mapping without a release, and every entry records the rule version that produced it. A document no rule covers is not guessed: it fails with a reason and posts once the rule exists.</p>
+<pre>{
+  "sale":     { "receivable": "411",
+                "revenue": { "goods": "701", "services": "706" },
+                "vat": { "20": "4457", "6": "4457" } },
+  "purchase": { "payable": "401",
+                "expense": { "goods": "601", "services": "611" },
+                "vat": { "20": "4456", "6": "4456" } },
+  "payment_in": { "bank": "512", "cash": "531", "receivable": "411" },
+  "fx": { "gain": "766", "loss": "666" },
+  "rounding": "658"
+}</pre>
+      <p class="muted small" style="margin-top:8px">Illustrative account codes in the PCG-style numbering used in Albania. Your accountants define the real template in discovery.</p>
+    </div>
+    <div>
+      <h2>A partial payment in euros</h2>
+      <p>Invoice INV-2026-0103: EUR 1,000.00 on 20 September at 97.80. On 6 October the customer pays EUR 400.00 at 96.95.</p>
+      <div class="tablewrap"><table style="min-width:0">
+        <thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead>
+        <tbody>
+          <tr><td>512 Bank: EUR 400.00 at 96.95</td><td class="num">38,780.00</td><td class="num"></td></tr>
+          <tr><td>411 Customer: EUR 400.00 at the invoice rate 97.80</td><td class="num"></td><td class="num">39,120.00</td></tr>
+          <tr><td>666 Exchange loss</td><td class="num">340.00</td><td class="num"></td></tr>
+          <tr class="total"><td>Total</td><td class="num">39,120.00</td><td class="num">39,120.00</td></tr>
+        </tbody>
+      </table></div>
+      <p class="small" style="margin-top:10px">The customer still owes EUR 600.00, carried at 58,680.00 ALL: exactly 600 at 97.80. Period-end revaluation of that balance is part of the multi-currency module.</p>
+    </div>
+  </div>
+</section>
+
+<!-- =============================================================== FATURON SYNC -->
+<section class="panel" id="p-sync" role="tabpanel" hidden>
+  <h2>A sync that can be run twice, interrupted, or fed duplicates</h2>
+  <p>Every step is safe to repeat. A page of documents and the sync cursor are saved together, so a crash never skips or double-counts a page. Each document posts in its own transaction, so one bad document never blocks the rest.</p>
+  <figure class="figure">
+    <svg class="d" viewBox="0 0 1200 300" role="img" aria-label="Sync pipeline">
+      <rect class="box" x="9" y="20" width="182" height="110" rx="8"/><text class="b" x="21" y="46">Faturon feed</text><text class="m" x="21" y="70">pages of documents;</text><text class="m" x="21" y="88">may fail, may re-send</text><text class="m" x="21" y="106">items at page edges</text>
+      <rect class="box-ink" x="209" y="20" width="182" height="110" rx="8"/><text class="b" x="221" y="46">Ingest</text><text class="m" x="221" y="70">page and cursor in one</text><text class="m" x="221" y="88">transaction; keyed by</text><text class="m" x="221" y="106">Faturon id and NSLF</text>
+      <rect class="box" x="409" y="20" width="182" height="110" rx="8"/><text class="b" x="421" y="46">Classify</text><text class="m" x="421" y="70">new or duplicate,</text><text class="m" x="421" y="88">identifiers arrived,</text><text class="m" x="421" y="106">cancelled, or changed</text>
+      <rect class="box" x="609" y="20" width="182" height="110" rx="8"/><text class="b" x="621" y="46">Process</text><text class="m" x="621" y="70">one transaction per</text><text class="m" x="621" y="88">document; the rule</text><text class="m" x="621" y="106">version is recorded</text>
+      <rect class="box-post" x="809" y="20" width="182" height="110" rx="8"/><text class="b" x="821" y="46">Ledger</text><text class="m" x="821" y="70">balanced entries,</text><text class="m" x="821" y="88">each traceable to its</text><text class="m" x="821" y="106">Faturon document</text>
+      <rect class="box" x="1009" y="20" width="182" height="110" rx="8"/><text class="b" x="1021" y="46">Reconcile</text><text class="m" x="1021" y="70">Faturon's own totals</text><text class="m" x="1021" y="88">vs received vs posted,</text><text class="m" x="1021" y="106">per day</text>
+      <path class="ln" d="M191 75H207" marker-end="url(#arr)"/><path class="ln" d="M391 75H407" marker-end="url(#arr)"/><path class="ln" d="M591 75H607" marker-end="url(#arr)"/><path class="ln" d="M791 75H807" marker-end="url(#arr)"/><path class="ln" d="M991 75H1007" marker-end="url(#arr)"/>
+      <path class="ln-o" d="M500 130V166" marker-end="url(#arr-o)"/><path class="ln-o" d="M700 130V166" marker-end="url(#arr-o)"/><path class="ln-o" d="M900 130V166" marker-end="url(#arr-o)"/>
+      <rect class="box-review" x="409" y="168" width="182" height="86" rx="8"/><text class="o" x="421" y="192">Amounts changed</text><text class="m" x="421" y="212">held for review, never</text><text class="m" x="421" y="230">silently re-posted</text>
+      <rect class="box-refuse" x="609" y="168" width="182" height="86" rx="8"/><text class="r" x="621" y="192">No rule or bad data</text><text class="m" x="621" y="212">logged with the reason,</text><text class="m" x="621" y="230">retried on the next run</text>
+      <rect class="box-review" x="809" y="168" width="182" height="86" rx="8"/><text class="o" x="821" y="192">Locked month</text><text class="m" x="821" y="212">posted in the next open</text><text class="m" x="821" y="230">month, flagged</text>
+      <path class="ln-p" d="M1100 130V280H100V132" marker-end="url(#arr-p)"/><text class="p" x="1000" y="272" text-anchor="end">gaps are reported per day, with where they start</text>
+    </svg>
+  </figure>
+
+  <div class="block two">
+    <div>
+      <h2>Which identifier is the key</h2>
+      <div class="tablewrap"><table style="min-width:0">
+        <thead><tr><th>Identifier</th><th>Who creates it, and when</th><th>Used for</th></tr></thead>
+        <tbody>
+          <tr><td>Faturon document id</td><td>Faturon, at creation</td><td>Primary key of the inbox</td></tr>
+          <tr><td>NSLF (issuer security code)</td><td>The issuer's software, at issue</td><td>Second unique key: catches a document re-sent under a new id</td></tr>
+          <tr><td>NIVF (fiscal identification code)</td><td>The tax system, after verification. Offline receipts can lack it for up to 48 hours</td><td>Attached when it arrives, without re-posting; links corrective invoices to their original</td></tr>
+          <tr><td>EIC (e-invoice code)</td><td>The central invoicing platform, for e-invoices</td><td>Matching received supplier e-invoices</td></tr>
+          <tr><td>NUIS / NIPT</td><td>Business registry</td><td>Identifies the client business and its customers and suppliers</td></tr>
+        </tbody>
+      </table></div>
+      <p class="small muted" style="margin-top:10px">A fiscalized invoice cannot be edited in Albania; a corrective invoice referencing the original's NIVF replaces editing. So a change to amounts on a known document is treated as an anomaly, not an update.</p>
+    </div>
+    <div>
+      <h2>What each document status means</h2>
+      <div class="tablewrap"><table style="min-width:0">
+        <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><span class="pill posted">posted</span></td><td>In the books, linked to its entry</td></tr>
+          <tr><td><span class="pill waiting">waiting</span></td><td>A correction or payment whose invoice has not arrived yet</td></tr>
+          <tr><td><span class="pill review">review</span></td><td>Needs an accountant: amounts changed, overpayment, or held for a locked month</td></tr>
+          <tr><td><span class="pill failed">failed</span></td><td>Could not post (for example, no rule); retried each run, up to five times</td></tr>
+          <tr><td><span class="pill reversed">reversed</span></td><td>Cancelled in Faturon after posting; a linked reversal is in the books</td></tr>
+          <tr><td><span class="pill cancelled">cancelled</span></td><td>Cancelled before it was ever posted; nothing to undo</td></tr>
+        </tbody>
+      </table></div>
+      <p class="small" style="margin-top:10px">Retries: 429 and 5xx responses are retried with exponential backoff; 4xx responses are not, because repeating a bad request never fixes it.</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <h2>What discovery has to learn about the Faturon API</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Question</th><th>Why it matters</th></tr></thead>
+      <tbody>
+        <tr><td>Is there a change feed (updated-since with a stable order), or webhooks?</td><td>Without one, ongoing sync means re-reading whole periods</td></tr>
+        <tr><td>Are NSLF, NIVF and EIC exposed on every document?</td><td>They are the duplicate-prevention and linking keys</td></tr>
+        <tr><td>How are corrective invoices, buyer rejections and cancellations represented?</td><td>Each needs a different posting: mirror entry, reversal, or nothing</td></tr>
+        <tr><td>Are payments, and received supplier e-invoices, available?</td><td>Receivables, payables and VAT on purchases depend on them</td></tr>
+        <tr><td>Can an accounting firm access many client businesses with one delegated credential?</td><td>Decides how the firm workspace authenticates</td></tr>
+        <tr><td>How far back can history be read, and at what rate limits?</td><td>Sizes the initial import and its schedule</td></tr>
+        <tr><td>Is there a daily totals or summary endpoint?</td><td>Reconciliation against Faturon's own numbers catches documents the feed missed</td></tr>
+        <tr><td>Is there a sandbox with realistic data?</td><td>Day 8 of discovery connects this core to it</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- =============================================================== DATA SEPARATION -->
+<section class="panel" id="p-tenancy" role="tabpanel" hidden>
+  <h2>Each business's books are separate, inside the database</h2>
+  <p>Separation does not rely on every query remembering a filter. PostgreSQL row-level security runs under a role that does not own the tables, for the web application and the sync service alike. A session sets its user and business inside its own transaction, and every read and write is checked against the user's assignments.</p>
+  <figure class="figure">
+    <svg class="d" viewBox="0 0 1200 270" role="img" aria-label="Firm, staff, memberships and businesses">
+      <rect class="box" x="10" y="20" width="240" height="230" rx="8"/><text class="b" x="24" y="48">Firm staff</text>
+      <text class="s" x="24" y="80">Elira, partner</text><text class="s" x="24" y="110">Dritan, accountant</text><text class="s" x="24" y="140">Besa, accountant</text><text class="s" x="24" y="170">Faturon sync service</text><text class="m" x="24" y="210">one login each; no shared</text><text class="m" x="24" y="228">credentials</text>
+      <rect class="box-ink" x="320" y="20" width="300" height="230" rx="8"/><text class="b" x="334" y="48">Assignments</text>
+      <text class="s" x="334" y="80">Elira: partner on both</text><text class="s" x="334" y="110">Dritan: accountant, Arbri only</text><text class="s" x="334" y="140">Besa: accountant, Kreativ only</text><text class="s" x="334" y="170">Sync: accountant on both</text><text class="m" x="334" y="210">partner: locks and approves</text><text class="m" x="334" y="228">accountant: posts; viewer: reads</text>
+      <rect class="box-post" x="690" y="20" width="230" height="105" rx="8"/><text class="b" x="704" y="48">Arbri Trade shpk</text><text class="m" x="704" y="70">its own chart, periods,</text><text class="m" x="704" y="88">journal, Faturon inbox</text><text class="m" x="704" y="106">and audit chain</text>
+      <rect class="box-post" x="690" y="145" width="230" height="105" rx="8"/><text class="b" x="704" y="173">Kreativ Studio shpk</text><text class="m" x="704" y="195">its own chart, periods,</text><text class="m" x="704" y="213">journal, Faturon inbox</text><text class="m" x="704" y="231">and audit chain</text>
+      <rect class="box-note" x="975" y="55" width="215" height="160" rx="8"/><text class="b" x="989" y="82">Every request</text><text class="m" x="989" y="104">sets user and business</text><text class="m" x="989" y="122">in its own transaction;</text><text class="m" x="989" y="140">PostgreSQL filters rows</text><text class="m" x="989" y="158">and checks each write</text><text class="m" x="989" y="176">against the assignment</text>
+      <path class="ln" d="M250 135H318" marker-end="url(#arr)"/><path class="ln" d="M620 110L688 75" marker-end="url(#arr)"/><path class="ln" d="M620 160L688 195" marker-end="url(#arr)"/><path class="ln" d="M973 135H922" marker-end="url(#arr)"/>
+    </svg>
+  </figure>
+  <div class="block tablewrap"><table>
+    <thead><tr><th>Layer</th><th>What it stops</th><th>Proven by</th></tr></thead>
+    <tbody>
+      <tr><td>Row-level security on every business table, forced, under a non-owner role</td><td>Reading or writing another business's rows, from any query</td><td>Dritan sees zero rows of Kreativ in seven tables</td></tr>
+      <tr><td>Tenant guard on journal writes</td><td>A write into an unassigned business, refused first with a clear reason</td><td>Cross-business entry refused</td></tr>
+      <tr><td>Composite foreign keys (business, account) and (business, partner)</td><td>An entry pointing at another business's accounts</td><td>Cross-business line refused</td></tr>
+      <tr><td>No session, no data</td><td>A request that forgot to identify itself</td><td>Nothing visible without a user</td></tr>
+      <tr><td>Roles in the database</td><td>Viewers posting; accountants locking; anyone approving their own reopen</td><td>Viewer, lock and four-eyes tests</td></tr>
+      <tr><td>Hash-chained audit trail per business</td><td>Silent edits to history, even with full database access</td><td>Edited row detected at its exact sequence number</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted" style="margin-top:12px">One database with row-level security is the right default for many small businesses. For a very large firm or a client that requires it, the same schema can run per business in its own database; discovery decides whether that option is needed in release 1.</p>
+</section>
+
+<!-- =============================================================== BUILD OR ADAPT -->
+<section class="panel" id="p-build" role="tabpanel" hidden>
+  <h2>My recommendation: a custom application with a small, strict ledger core</h2>
+  <p>Your product is a workspace for accounting firms, fed by Faturon. That is exactly where existing ERPs are weakest: they model one company's back office, and their accounting assumes they are the system that issues the invoices. Adapting one means taking on its data model, its upgrade cycle and its licence, then building the firm workspace and the Faturon sync anyway.</p>
+  <div class="tablewrap" style="margin-top:14px"><table>
+    <thead><tr><th>Option</th><th>What you get</th><th>What it costs you</th><th>Licence</th><th>When it would win</th></tr></thead>
+    <tbody>
+      <tr><td><b>Custom application on PostgreSQL</b> (recommended)</td><td>A data model built for firms and Faturon; rules enforced in the database; you own all of it</td><td>Building reports and workflows that an ERP ships with</td><td>Your code; open-source components only</td><td>When the firm workspace and the Faturon flow are the product</td></tr>
+      <tr><td>Odoo</td><td>A broad ERP with invoicing, and inventory and HR modules</td><td>The full Accounting app is in the paid Enterprise edition; Community has basic invoicing plus third-party modules. Python and Odoo's framework; yearly migrations</td><td>Community LGPL-3; Enterprise proprietary</td><td>If inventory, payroll and assets were needed in the first release</td></tr>
+      <tr><td>ERPNext (Frappe)</td><td>Full open-source accounting, multi-company</td><td>Frappe's framework and data model; firm workspace and Faturon sync still to build; its upgrade cycle</td><td>GPL-3: distributed changes must be published as GPL</td><td>For a single business that wants a full ERP quickly</td></tr>
+      <tr><td>Ledger engine plus custom app (TigerBeetle, Formance Ledger)</td><td>Very fast, safe debit-credit primitives</td><td>Covers the easiest part only: workflows, periods, reports and the firm workspace are still custom; one more system to run</td><td>Apache-2.0 / MIT</td><td>At millions of transactions per day, which accounting firms do not produce</td></tr>
+    </tbody>
+  </table></div>
+  <div class="block callout">
+    <p><b>The honest caveat.</b> If discovery shows that inventory, payroll and fixed assets must ship in the first release, an ERP base becomes faster, and I would say so in the discovery report. The core range assumes they come later, quoted separately, as your post suggests.</p>
+  </div>
+</section>
+
+<!-- =============================================================== STACK AND TEAM -->
+<section class="panel" id="p-stack" role="tabpanel" hidden>
+  <h2>Open-source stack, chosen for accounting software</h2>
+  <div class="tablewrap" style="margin-top:14px"><table>
+    <thead><tr><th>Layer</th><th>Choice</th><th>Why</th><th>Licence</th></tr></thead>
+    <tbody>
+      <tr><td>Database</td><td>PostgreSQL 16 or newer</td><td>Row-level security, constraint triggers, exact NUMERIC, mature backups</td><td>PostgreSQL License</td></tr>
+      <tr><td>Backend</td><td>TypeScript on Node.js 22 LTS, Fastify, Kysely for SQL</td><td>Type safety end to end; SQL stays explicit, which accounting needs</td><td>MIT</td></tr>
+      <tr><td>Background jobs</td><td>pg-boss (queue inside PostgreSQL)</td><td>Sync schedules and retries without another system to run</td><td>MIT</td></tr>
+      <tr><td>Front end</td><td>React with TypeScript, Vite, TanStack Table and Query</td><td>Large ledgers and reports render fast; one language across the codebase</td><td>MIT</td></tr>
+      <tr><td>Exports</td><td>ExcelJS for Excel; PDF from HTML templates in headless Chromium</td><td>Reports look the same on screen, in Excel and on paper</td><td>MIT; Chromium BSD</td></tr>
+      <tr><td>Tests</td><td>Node test runner, fast-check for randomized accounting tests, Playwright</td><td>Invariants tested over thousands of random cases, not only examples</td><td>MIT / Apache-2.0</td></tr>
+      <tr><td>Delivery</td><td>Docker, CI in your repository, staging and production</td><td>Runs on any cloud or on your own servers</td><td>Apache-2.0</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted" style="margin-top:10px">If your team maintains Faturon in .NET or Java and would rather keep one language, the same design ports directly; that is a discovery decision, not a constraint of this plan.</p>
+
+  <div class="block two">
+    <div>
+      <h2>Team</h2>
+      <div class="tablewrap"><table style="min-width:0">
+        <thead><tr><th>Role</th><th>Responsibility</th></tr></thead>
+        <tbody>
+          <tr><td>James, lead engineer</td><td>Architecture, ledger core, Faturon sync, database, code review, your single point of contact</td></tr>
+          <tr><td>Full-stack engineer</td><td>Screens, reports, exports, firm workspace</td></tr>
+          <tr><td>QA engineer, part-time from milestone 2</td><td>Accounting and sync test scenarios, regression runs before each milestone</td></tr>
+          <tr><td>Your accounting expert</td><td>Defines and validates rules, signs off each milestone</td></tr>
+          <tr><td>Your Faturon API owner</td><td>Answers API questions, adds missing endpoints</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div>
+      <h2>How we work</h2>
+      <p>Code in your company repository from the first commit. Every milestone ends with a demo on real Faturon sandbox data and your accountant's sign-off. A short written update every week: what is done, what is next, and any decision needed from you.</p>
+      <p>Handover is part of the plan, not an afterthought: architecture and data model documentation, a deployment guide, a runbook for sync incidents, and a walkthrough with your team.</p>
+    </div>
+  </div>
+</section>
+
+<!-- =============================================================== DISCOVERY AND ESTIMATE -->
+<section class="panel" id="p-estimate" role="tabpanel" hidden>
+  <h2>Discovery: two weeks, fixed price</h2>
+  <p>Discovery ends with a decision you can make with confidence: the API gaps, the release 1 scope, the architecture, and a development plan with milestones and costs. Day 8 runs this ledger core against your real sandbox.</p>
+  <div class="tablewrap" style="margin-top:14px"><table><thead><tr><th>When</th><th>Activity</th><th>What you get</th><th class="num">Hours</th><th>Needed from you</th></tr></thead><tbody id="discovery-rows"></tbody></table></div>
+
+  <div class="block">
+    <h2>Core application: preliminary range</h2>
+    <p>Low and high hours per module, confirmed module by module at the end of discovery. The optional modules are not in this range.</p>
+    <div class="tablewrap" style="margin-top:14px"><table><thead><tr><th>Module</th><th>Scope</th><th class="num">Hours</th><th class="num">Price (USD)</th><th class="num">Milestone</th></tr></thead><tbody id="core-rows"></tbody></table></div>
+  </div>
+
+  <div class="block">
+    <h2>Four milestones, each one usable</h2>
+    <div class="tablewrap"><table><thead><tr><th>#</th><th>Milestone</th><th>You can then</th><th class="num">Price (USD)</th><th class="num">Weeks</th></tr></thead><tbody id="milestone-rows"></tbody></table></div>
+  </div>
+
+  <div class="block">
+    <h2>Optional modules, quoted separately</h2>
+    <div class="tablewrap"><table><thead><tr><th>Module</th><th>Scope</th><th class="num">Hours</th><th class="num">Price (USD)</th></tr></thead><tbody id="optional-rows"></tbody></table></div>
+  </div>
+
+  <div class="block two">
+    <div>
+      <h2>Assumptions</h2>
+      <div class="tablewrap"><table style="min-width:0"><thead><tr><th>Assumption</th><th>If different</th></tr></thead><tbody id="assumption-rows"></tbody></table></div>
+    </div>
+    <div>
+      <h2>Not included</h2>
+      <ul id="exclusion-list" style="margin-top:4px;padding-left:20px"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- =============================================================== WARRANTY AND COSTS -->
+<section class="panel" id="p-costs" role="tabpanel" hidden>
+  <h2>Warranty, maintenance and what you will pay every month</h2>
+  <div class="two" style="margin-top:14px">
+    <div>
+      <h3>Warranty</h3>
+      <p>90 days after acceptance of the core: any defect against the agreed specification is fixed at no cost, with the same urgency as during the build.</p>
+      <h3 style="margin-top:18px">Ownership</h3>
+      <p>All custom code belongs to Daisy&amp;ETM as each milestone is paid, and lives in your repository from day one. No proprietary components of mine are embedded. Every third-party component and its licence is listed in the repository.</p>
+    </div>
+    <div>
+      <h3>Maintenance after the warranty</h3>
+      <div class="tablewrap"><table style="min-width:0"><thead><tr><th>Plan</th><th>Covers</th><th>Response</th><th class="num">Per month</th></tr></thead><tbody id="maintenance-rows"></tbody></table></div>
+    </div>
+  </div>
+  <div class="block">
+    <h2>Recurring infrastructure costs</h2>
+    <p>Paid directly to each provider, at launch scale. No software licence or per-seat fees: every component is open source.</p>
+    <div class="tablewrap"><table><thead><tr><th>Item</th><th>Notes</th><th class="num">EUR per month</th></tr></thead><tbody id="recurring-rows"></tbody></table></div>
+    <p class="small muted" style="margin-top:10px">Planning estimates; prices vary by provider and region and are confirmed in discovery once you choose where to host. Running on your own servers removes most of this line.</p>
+  </div>
+</section>
+</main>
+<footer>Everything in the Live ledger tab runs from the repository's code: the same PostgreSQL schema, posting rules and sync engine the tests cover.</footer>
+<script src="doc.js"></script>
+</body>
+</html>

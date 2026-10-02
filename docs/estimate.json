@@ -1,0 +1,344 @@
+{
+ "rate": 45,
+ "engineers": 2,
+ "hpm": 140,
+ "discovery": {
+  "hours": 64,
+  "price": 2880,
+  "days": [
+   {
+    "when": "Day 1",
+    "activity": "Kickoff and access",
+    "out": "Access to Faturon API docs and sandbox; interviews with your accounting expert and the Faturon API owner",
+    "hours": 6,
+    "you": "Sandbox credentials, API docs, 2 hours of your accountant's time"
+   },
+   {
+    "when": "Days 2-3",
+    "activity": "Faturon API review",
+    "out": "Endpoint-by-endpoint gap analysis: identifiers (NSLF, NIVF, EIC), change feed or updated-since, pagination, corrections, cancellations, payments, purchase e-invoices, rate limits, multi-business access",
+    "hours": 12,
+    "you": "Answers to API questions within a day"
+   },
+   {
+    "when": "Days 3-5",
+    "activity": "Accounting workflows",
+    "out": "Chart-of-accounts template, posting-rule catalogue per document type, VAT, FX policy, period close and correction policy, roles and approvals, firm workspace flows",
+    "hours": 16,
+    "you": "Your accountant validates each workflow (about 4 hours)"
+   },
+   {
+    "when": "Day 6",
+    "activity": "Initial release scope",
+    "out": "What is in release 1, what is not, and the acceptance criteria for each workflow",
+    "hours": 6,
+    "you": "Sign-off on scope"
+   },
+   {
+    "when": "Day 7",
+    "activity": "Architecture and stack",
+    "out": "Architecture decision record, data model, tenancy, sync design, security, hosting options and recurring costs",
+    "hours": 8,
+    "you": ""
+   },
+   {
+    "when": "Day 8",
+    "activity": "Proof on real data",
+    "out": "This ledger core connected to the real Faturon sandbox: one real sample month imported, posted and reconciled",
+    "hours": 8,
+    "you": "A test business with realistic data"
+   },
+   {
+    "when": "Day 9",
+    "activity": "Development plan",
+    "out": "Milestones, estimates per module (low and high), timeline, team, risks, and the fixed price for milestone 1",
+    "hours": 5,
+    "you": ""
+   },
+   {
+    "when": "Day 10",
+    "activity": "Review and handover",
+    "out": "Walkthrough session, revisions, all documents in your repository",
+    "hours": 3,
+    "you": "1-hour review meeting"
+   }
+  ]
+ },
+ "core": {
+  "low": 1120,
+  "high": 1590,
+  "priceLow": 50400,
+  "priceHigh": 71550,
+  "monthsLow": 4.0,
+  "monthsHigh": 5.7,
+  "modules": [
+   {
+    "id": "M01",
+    "name": "Foundations",
+    "scope": "Workspace, sign-in, roles, tenant isolation, audit trail, CI/CD, staging and production",
+    "low": 110,
+    "high": 150,
+    "milestone": 1
+   },
+   {
+    "id": "M02",
+    "name": "Chart of accounts and periods",
+    "scope": "Configurable chart and templates, opening balances, accounting periods",
+    "low": 50,
+    "high": 70,
+    "milestone": 1
+   },
+   {
+    "id": "M03",
+    "name": "Ledger core",
+    "scope": "Double-entry journals, manual entries, reversals, traceability to source documents",
+    "low": 80,
+    "high": 110,
+    "milestone": 1
+   },
+   {
+    "id": "M04",
+    "name": "Posting rules",
+    "scope": "Configurable rules per Faturon document type, versioned, with an editor for accountants",
+    "low": 80,
+    "high": 120,
+    "milestone": 2
+   },
+   {
+    "id": "M05",
+    "name": "Faturon integration",
+    "scope": "Historical import, ongoing sync, duplicate prevention, corrections, cancellations, payments, error log, retries, reconciliation",
+    "low": 150,
+    "high": 210,
+    "milestone": 2
+   },
+   {
+    "id": "M06",
+    "name": "Customers and suppliers",
+    "scope": "Subledgers, receivables and payables, ageing, partial payments and allocation",
+    "low": 100,
+    "high": 140,
+    "milestone": 2
+   },
+   {
+    "id": "M07",
+    "name": "Cash and bank",
+    "scope": "Cash and bank accounts, statement import, matching and reconciliation",
+    "low": 110,
+    "high": 160,
+    "milestone": 3
+   },
+   {
+    "id": "M08",
+    "name": "Multiple currencies",
+    "scope": "Official rates feed, realized and unrealized exchange differences, period-end revaluation",
+    "low": 60,
+    "high": 90,
+    "milestone": 3
+   },
+   {
+    "id": "M09",
+    "name": "Period close and controls",
+    "scope": "Closing checklist, locking, controlled corrections, approval workflows",
+    "low": 60,
+    "high": 90,
+    "milestone": 3
+   },
+   {
+    "id": "M10",
+    "name": "Reports and exports",
+    "scope": "General ledger, trial balance, balance sheet, profit and loss, subledgers; Excel and PDF",
+    "low": 100,
+    "high": 140,
+    "milestone": 4
+   },
+   {
+    "id": "M11",
+    "name": "Accounting firm workspace",
+    "scope": "All clients in one place, staff assignment per business, documents awaiting review, monthly close status",
+    "low": 70,
+    "high": 100,
+    "milestone": 4
+   },
+   {
+    "id": "M12",
+    "name": "Albanian localization",
+    "scope": "Albanian and English interface, local formats, the Albanian chart template with your accountants",
+    "low": 40,
+    "high": 60,
+    "milestone": 4
+   },
+   {
+    "id": "M13",
+    "name": "Quality and handover",
+    "scope": "Accounting and sync test suites, performance and security review, documentation, deployment guide, handover",
+    "low": 110,
+    "high": 150,
+    "milestone": 4
+   }
+  ]
+ },
+ "milestones": [
+  {
+   "n": 1,
+   "name": "Manual bookkeeping works",
+   "can": "Accountants can set up a business, its chart and periods, post manual journals and see the trial balance",
+   "low": 240,
+   "high": 330,
+   "weeksLow": 4,
+   "weeksHigh": 5
+  },
+  {
+   "n": 2,
+   "name": "Faturon flows into the books",
+   "can": "Invoices, corrections, cancellations and payments post automatically; customer and supplier ledgers",
+   "low": 330,
+   "high": 470,
+   "weeksLow": 5,
+   "weeksHigh": 7
+  },
+  {
+   "n": 3,
+   "name": "Cash, currencies and closing",
+   "can": "Bank and cash reconciliation, exchange differences, period close with controlled corrections",
+   "low": 230,
+   "high": 340,
+   "weeksLow": 4,
+   "weeksHigh": 5
+  },
+  {
+   "n": 4,
+   "name": "Ready for accounting firms",
+   "can": "Firm workspace, full reports and exports, Albanian localization, tests, documentation, handover",
+   "low": 320,
+   "high": 450,
+   "weeksLow": 5,
+   "weeksHigh": 7
+  }
+ ],
+ "optional": [
+  {
+   "name": "Inventory accounting and cost of goods sold",
+   "scope": "Stock movements from Faturon, FIFO or weighted average, COGS postings",
+   "low": 140,
+   "high": 200
+  },
+  {
+   "name": "Fixed assets and depreciation",
+   "scope": "Asset register, depreciation schedules, disposals, postings",
+   "low": 70,
+   "high": 100
+  },
+  {
+   "name": "Payroll",
+   "scope": "Albanian contributions and income tax, payslips, payroll postings",
+   "low": 160,
+   "high": 240
+  },
+  {
+   "name": "Local tax reporting and filing support",
+   "scope": "VAT books and declaration exports in the formats the tax administration requires",
+   "low": 90,
+   "high": 140
+  },
+  {
+   "name": "Imports from other accounting systems",
+   "scope": "Per source system: mapping, opening balances, history",
+   "low": 40,
+   "high": 80
+  }
+ ],
+ "recurring": [
+  {
+   "item": "Application hosting",
+   "note": "2 small containers, EU region (or your own servers)",
+   "low": 40,
+   "high": 120
+  },
+  {
+   "item": "Managed PostgreSQL",
+   "note": "With automated backups and point-in-time recovery",
+   "low": 50,
+   "high": 200
+  },
+  {
+   "item": "File storage",
+   "note": "Documents, exports and backup copies",
+   "low": 5,
+   "high": 20
+  },
+  {
+   "item": "Error monitoring",
+   "note": "Free tier at the start, paid team plan later",
+   "low": 0,
+   "high": 30
+  },
+  {
+   "item": "Transactional email",
+   "note": "Invitations, notifications, password resets",
+   "low": 0,
+   "high": 20
+  }
+ ],
+ "recurringLow": 95,
+ "recurringHigh": 390,
+ "maintenance": [
+  {
+   "plan": "Pay as you go",
+   "hours": 0,
+   "covers": "Hourly at the standard rate, no commitment",
+   "response": "Best effort, next business day"
+  },
+  {
+   "plan": "Essential",
+   "hours": 10,
+   "covers": "Monitoring, security updates, bug fixes, small changes",
+   "response": "Next business day"
+  },
+  {
+   "plan": "Standard",
+   "hours": 25,
+   "covers": "Everything in Essential plus regular improvements and a monthly check-in",
+   "response": "4 business hours for critical issues"
+  }
+ ],
+ "assumptions": [
+  {
+   "assumption": "Faturon exposes documents, payments and corrections through APIs, or adds the missing endpoints during the core build",
+   "otherwise": "Building around gaps (exports, polling workarounds) adds work",
+   "impact": "+40 to 80 h"
+  },
+  {
+   "assumption": "Your accountant can validate workflows within 2 business days at each milestone",
+   "otherwise": "Waiting time stretches the timeline, not the hours",
+   "impact": "timeline only"
+  },
+  {
+   "assumption": "One Albanian chart-of-accounts template to start; other templates are configuration",
+   "otherwise": "Several mandatory templates need more setup and testing",
+   "impact": "+10 to 20 h"
+  },
+  {
+   "assumption": "Bank statements arrive as CSV or Excel exports",
+   "otherwise": "Direct bank connections need per-bank integration",
+   "impact": "+30 to 60 h per bank"
+  },
+  {
+   "assumption": "Web application only; responsive in a tablet browser",
+   "otherwise": "Native mobile apps are a separate project",
+   "impact": "separate quote"
+  },
+  {
+   "assumption": "Hosting on standard cloud infrastructure or your own servers with Docker",
+   "otherwise": "Unusual on-premise constraints need extra setup",
+   "impact": "+10 to 30 h"
+  }
+ ],
+ "exclusions": [
+  "The optional modules (quoted separately)",
+  "Changes to Faturon itself; I document every endpoint the accounting app needs",
+  "Accounting or tax advice; your accountants define and approve the rules",
+  "Data migration from other systems (an optional module)",
+  "Third-party subscription costs (hosting, email, monitoring), billed to you directly"
+ ]
+}

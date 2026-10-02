@@ -1,0 +1,9 @@
+{
+  "installCommand": "npm ci --ignore-scripts",
+  "buildCommand": "node scripts/build-site.mjs",
+  "outputDirectory": "public",
+  "headers": [
+    { "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
+    { "source": "/vendor/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
+  ]
+}

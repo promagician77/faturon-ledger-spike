@@ -1,0 +1,19 @@
+{
+  "name": "faturon-ledger-spike",
+  "version": "0.1.0",
+  "description": "Ledger core spike: double-entry rules enforced in PostgreSQL, idempotent Faturon sync, tenant isolation, audit chain.",
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "build": "node init && node scripts/build-site.mjs",
+    "start": "node init && node scripts/build-site.mjs && node scripts/serve.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.5.8"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "license": "UNLICENSED"
+}
